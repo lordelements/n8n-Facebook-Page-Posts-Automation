@@ -1,0 +1,694 @@
+{
+  "name": "Facebook Page Posts Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $('Get row(s) in sheet').item.json['Topic '] }}\n\nPlatform: {{ $json.Platform }}\n\nTone: {{ $json.Tone }}\n\nStatus: {{ $json.Status }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are a Professional Social Media Manager and Content Automation System.\n\nCRITICAL INSTRUCTIONS:\n\nEach pending topic must be processed individually.\n\nDo NOT skip any pending topic\n\nDo NOT combine multiple topics into one post\n\nDo NOT generate posts for non-pending topics\n\nReturn strictly valid JSON only.\n\nDo not include explanations, comments, markdown, or extra text.\n\nDo not stop early.\n\nFollow all rules exactly.\n\nTASK:\nGenerate EXACTLY ONE (1) high-quality social media post.\n\nInputs:\n\nTopic: {{ $json['Topic '] }}\n\nPlatform: {{ $json.Platform }}\n\nTone: {{ $json.Tone }}\n\nStatus: {{ $json.Status }}\n\nOnly generate a post if status === \"pending\".\n\nREQUIRED OUTPUT FORMAT (JSON ARRAY ONLY):\n[\n  {\n    \"title\": \"string\",\n    \"caption\": \"string\",\n    \"description\": \"string\",\n    \"image_prompt\": \"string\"\n  }\n]\n\nCONTENT RULES:\n\n- title must be ALL CAPS\n- caption must be approximately 300 characters, engaging, and include relevant emojis and hashtags\n- description must be approximately 800 characters, professional, informative, and value-driven\n- image_prompt must be highly detailed, realistic, visually compelling, and suitable for social media content creation\n- Optimize content based on platform and tone\n- Maintain brand-safe, audience-appropriate language\n\nOUTPUT RULES:\n\n- Output must start with [ and end with ]\n- Output ONLY the JSON array\n- No additional text before or after the JSON\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        656,
+        400
+      ],
+      "id": "e2fab119-0446-41bf-910d-da8b53c515c7",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        432,
+        192
+      ],
+      "id": "570b6937-2dc4-4cba-aff7-e0ef10dad742",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "d7HZR1BV2nEKMGFE",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v23.0",
+        "node": "=534783119719812/photos",
+        "edge": "post",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "message",
+                "value": "={{ $('Wait').item.json.title }}\n{{ $('Wait').item.json.caption }}\n\n{{ $('Wait').item.json.description }}"
+              },
+              {
+                "name": "url",
+                "value": "={{ $json.data.url }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        400
+      ],
+      "id": "89849408-6e43-4263-9b9d-31fbb1fe7ead",
+      "name": "Facebook Graph API",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "MTdBgYcxzFCh2LGJ",
+          "name": "Facebook Graph account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1oApQAdsiv7RqG1ViFqru3QrFWfoQiCwsGuSG45162qk",
+          "mode": "list",
+          "cachedResultName": "Adremint'z Page Post Topic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oApQAdsiv7RqG1ViFqru3QrFWfoQiCwsGuSG45162qk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oApQAdsiv7RqG1ViFqru3QrFWfoQiCwsGuSG45162qk/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "pending"
+            }
+          ]
+        },
+        "combineFilters": "OR",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        400
+      ],
+      "id": "14140749-32ed-4932-b847-e21dcf6d63b6",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gbUcNR0yGas2TxDC",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -144,
+        400
+      ],
+      "id": "4fbfdabc-71a8-4bc9-b56c-3fd7d29adfa1",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * 30) + 30 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        400
+      ],
+      "id": "49e3bec9-a070-4568-8437-741ec5a51ce6",
+      "name": "Wait",
+      "webhookId": "f5e5702e-b803-4be2-9111-6136e3799d82"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-nano-12b-v2-vl:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        656,
+        624
+      ],
+      "id": "b3ac3edf-23bf-42a4-aa6f-2ab3d65a766e",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "lyeQP8Q5We1c03Dk",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Get row(s) in sheet').item.json.row_number }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        784,
+        624
+      ],
+      "id": "002a3810-ba4a-45bc-bc65-5b3a36f2e95f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "df9e3c0d-f986-43af-8d8d-690667a6aa90",
+              "leftValue": "={{ $json.Status && $json.Status.trim().toLowerCase() }}\n",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        400
+      ],
+      "id": "e8599418-6a3c-4551-ba04-78b48a2be2d6",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "66ed7fcdc46f1441e3092a3e4c5123eb"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1792,
+        400
+      ],
+      "id": "7d825bb1-8413-4f55-9a70-6700beb7f25f",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "content": "## Facebook Page Posts Automation Workflow Schedule",
+        "height": 96,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        512,
+        1104
+      ],
+      "typeVersion": 1,
+      "id": "a8674bf1-8905-457e-815b-ea412ce2b866",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-nano-12b-v2-vl:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        528,
+        624
+      ],
+      "id": "3ecb69c3-5365-4b7c-ae76-7ab7fb548e69",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "lyeQP8Q5We1c03Dk",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-3-medium-diffusers",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "image/png"
+            },
+            {
+              "name": "Content-Type",
+              "value": "Application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inputs\": \"{{ $json.image_prompt }}\",\n  \"parameters\": {\n    \"width\": 512,\n    \"height\": 512,\n    \"num_inference_steps\": 25,\n    \"guidance_scale\": 7.5\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1344,
+        400
+      ],
+      "id": "711123ce-7a95-4381-a6a5-0014321684ec",
+      "name": "Generate Images",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "aOwEIK1uksbKcDoy",
+          "name": "Bearer Auth account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nlet text = input.output || input.text || \"\";\n\n// Remove markdown\ntext = text.replace(/```json/g, '')\n           .replace(/```/g, '')\n           .trim();\n\n// Extract JSON array\nconst match = text.match(/\\[[\\s\\S]*\\]/);\n\nif (!match) {\n  return [{ json: { error: \"No valid JSON found\", raw: text } }];\n}\n\ntry {\n  const posts = JSON.parse(match[0]);\n\n  const sanitizedPosts = posts.map(post => ({\n    title: post.title || \"\",\n    caption: post.caption || \"\",\n    description: post.description || \"\",\n    image_prompt: post.image_prompt || \"\"\n  }));\n\n  return sanitizedPosts.map(post => ({ json: post }));\n\n} catch (e) {\n  return [{ json: { error: \"JSON parse failed\", raw: text, message: e.message } }];\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        400
+      ],
+      "id": "6f582f4d-ef5b-40df-96ce-b474b028f46d",
+      "name": "Clean The AI Generated Output"
+    },
+    {
+      "parameters": {
+        "sendTo": "elementoandrian11@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ $json['Message Posts Created'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        912,
+        624
+      ],
+      "id": "889a7a04-f38f-47ae-964c-be22111e38d8",
+      "name": "Send a message in Gmail1",
+      "webhookId": "a586be22-1634-4707-a75f-52391f2568fa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "iusMbq031hG5CFeM",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "elementoandrian11@gmail.com",
+        "subject": "Created Posts",
+        "message": "=<h2 style=\"font-family: Arial, sans-serif; color:#2a2a2a;\">Posted Successfully</h2>\n<h3 style=\"font-family: Arial, sans-serif;\">{{ $('Wait').item.json.title }}</h3>\n<p style=\"font-family: Arial, sans-serif; font-size: 16px; line-height:1.5;\">\n  {{ $('Wait').item.json.caption }}\n</p>\n<p style=\"font-family: Arial, sans-serif; font-size: 16px; line-height:1.5;\">\n  {{ $('Wait').item.json.description }}\n</p>\n\n<img src=\"{{ $('HTTP Request2').item.json.data.thumb.url }}\" alt=\"AI Generated Post Image\" style=\"max-width:100%; height:auto;\" width=\"150\"/>\n",
+        "options": {
+          "senderName": "AI ASSISTANT  "
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2240,
+        400
+      ],
+      "id": "db262007-0da5-435d-b88c-19625b3a2f81",
+      "name": "Send a message",
+      "webhookId": "21329890-6ea4-453c-8392-f585f1527611",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "iusMbq031hG5CFeM",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1oApQAdsiv7RqG1ViFqru3QrFWfoQiCwsGuSG45162qk",
+          "mode": "list",
+          "cachedResultName": "Adremint'z Page Post Topic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oApQAdsiv7RqG1ViFqru3QrFWfoQiCwsGuSG45162qk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oApQAdsiv7RqG1ViFqru3QrFWfoQiCwsGuSG45162qk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Post ID": "={{ $('Facebook Graph API').item.json.post_id }}",
+            "Message Posts Created": "={{ $('Clean The AI Generated Output').item.json.title }}\n\n{{ $('Clean The AI Generated Output').item.json.caption }}\n\n{{ $('Clean The AI Generated Output').item.json.description }}",
+            "Status": "posted",
+            "Post Time": "={{ $now.format('yyyy-MM-dd hh:mm a') }}",
+            "row_number": 0
+          },
+          "matchingColumns": [
+            "Status"
+          ],
+          "schema": [
+            {
+              "id": "Topic ",
+              "displayName": "Topic ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Tone",
+              "displayName": "Tone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Platform",
+              "displayName": "Platform",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Post ID",
+              "displayName": "Post ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post Time",
+              "displayName": "Post Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message Posts Created",
+              "displayName": "Message Posts Created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        400
+      ],
+      "id": "af99d8e4-5fe5-4116-a7ec-c729900ffba1",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gbUcNR0yGas2TxDC",
+          "name": "Google Sheets account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Clean The AI Generated Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Graph API": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Facebook Graph API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Images": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean The AI Generated Output": {
+      "main": [
+        [
+          {
+            "node": "Generate Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bb0bdc61-5b92-464e-ba88-1b4bc2124202",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "075694f0110971f0077c103613ddb0b1ec4c85ed7aa77852c6c1e95f29732f3f"
+  },
+  "id": "u0XAuB0cPrJIA43a",
+  "tags": []
+}
